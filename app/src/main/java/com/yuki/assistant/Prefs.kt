@@ -28,6 +28,11 @@ class Prefs(ctx: Context) {
     /** Ключ выбранного «мозга». */
     val activeKey: String get() = if (useGemini) geminiKey else apiKey
 
+    /** Авто-выбор модели Claude: простое — Haiku, сложное — Sonnet. */
+    var autoModel: Boolean
+        get() = p.getBoolean("autoModel", true)
+        set(v) = p.edit().putBoolean("autoModel", v).apply()
+
     var model: String
         get() = p.getString("model", DEFAULT_MODEL) ?: DEFAULT_MODEL
         set(v) = p.edit().putString("model", v.trim().ifEmpty { DEFAULT_MODEL }).apply()
@@ -65,6 +70,8 @@ class Prefs(ctx: Context) {
 
     companion object {
         const val DEFAULT_MODEL = "claude-sonnet-5-5"
+        const val SONNET = "claude-sonnet-5-5"
+        const val HAIKU = "claude-haiku-5-5"
         const val DEFAULT_GEMINI_MODEL = "gemini-flash-latest"
         const val DEFAULT_WAKE = "ари,арии,ария"
         const val OLD_WAKE = "юки,юкки,юка,юкий"

@@ -58,9 +58,12 @@ class Brain(private val prefs: Prefs, private val tools: PhoneTools) : Mind {
     private fun run(userText: String, cb: Callback, gen: Int, markAfterTrim: Int) {
         history.add(JSONObject().put("role", "user").put("content", tools.deviceContext() + "\n" + userText))
 
+        // Авто-выбор: простое — Haiku (дёшево), сложное — Sonnet (умнее).
+        var model = if (!prefs.autoModel) prefs.model.ifBlank { Prefs.DEFAULT_MODEL }
+                    else if (looksComplex(userText)) Prefs.SONNET else Prefs.HAIKU
         for (step in 0 until 25) {
             if (gen != generation) { rollback(markAfterTrim); return }
-            val resp = call()
+            val resp = call(model)
             if (gen != generation) { rollback(markAfterTrim); return }
 
             val content = resp.optJSONArray("content") ?: JSONArray()
@@ -105,6 +108,12 @@ class Brain(private val prefs: Prefs, private val tools: PhoneTools) : Mind {
                 results.put(block)
             }
             history.add(JSONObject().put("role", "user").put("content", results))
+            // Пришлось смотреть на экран или шагов много — переходим на Sonnet.
+            if (prefs.autoModel && model == Prefs.HAIKU &&
+                (toolUses.any { it.optString("name") in SCREEN_TOOLS } || step >= 2)) {
+                model = Prefs.SONNET
+                cb.onStatus(Emotion.THINKING, "…тут посложнее. Подумаю внимательнее.")
+            }
         }
         stripImages()
         // Слишком много шагов: закрываем ход текстом, чтобы история осталась корректной.
@@ -143,9 +152,14 @@ class Brain(private val prefs: Prefs, private val tools: PhoneTools) : Mind {
         }
     }
 
-    private fun call(): JSONObject {
+    private fun looksComplex(text: String): Boolean {
+        val t = text.lowercase()
+        return COMPLEX_HINTS.any { t.contains(it) }
+    }
+
+    private fun call(model: String): JSONObject {
         val body = JSONObject()
-            .put("model", prefs.model.ifBlank { Prefs.DEFAULT_MODEL })
+            .put("model", model)
             .put("max_tokens", 1024)
             .put("system", JSONArray().put(JSONObject()
                 .put("type", "text")
@@ -193,6 +207,15 @@ class Brain(private val prefs: Prefs, private val tools: PhoneTools) : Mind {
     }
 
     companion object {
+        /** Инструменты работы внутри приложений — признак сложной задачи. */
+        val SCREEN_TOOLS = setOf("read_screen", "look_at_screen", "tap", "tap_xy", "type_text", "scroll")
+        /** Слова, по которым сразу понятно, что задача сложная. */
+        val COMPLEX_HINTS = listOf(
+            "напиши", "отправь", "ответь", "найди", "посмотри", "что на экране", "прочитай", "прочти",
+            "телеграм", "телеграмм", "ватсап", "whatsapp", "вконтакте", "инстаграм", "ютуб", "в приложении",
+            "закажи", "купи", "настрой", "переведи", "объясни", "расскажи", "почему", "сравни", "придумай"
+        )
+
         /** Достаёт тег эмоции [happy] из начала ответа и чистит текст для озвучки. */
         fun parse(raw: String): Pair<Emotion, String> {
             var t = raw.trim()

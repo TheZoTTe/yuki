@@ -51,6 +51,7 @@ class MainActivity : Activity() {
     private lateinit var blockedEdit: EditText
     private lateinit var wanderSw: Switch
     private lateinit var beepSw: Switch
+    private lateinit var autoModelSw: Switch
     private lateinit var festiveSw: Switch
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
@@ -136,7 +137,8 @@ class MainActivity : Activity() {
 
         keyEdit = field("Ключ Claude API (sk-ant-…)", prefs.apiKey,
             InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD)
-        modelEdit = field("Модель Claude", prefs.model, InputType.TYPE_CLASS_TEXT)
+        autoModelSw = switch("Авто-выбор модели: простое — Haiku (дёшево), сложное — Sonnet (умнее)", prefs.autoModel)
+        modelEdit = field("Модель Claude (если авто-выбор выключен)", prefs.model, InputType.TYPE_CLASS_TEXT)
         button("Где взять ключ Claude") {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://console.anthropic.com/")))
         }
@@ -234,6 +236,7 @@ class MainActivity : Activity() {
     private fun save() {
         prefs.apiKey = keyEdit.text.toString()
         prefs.model = modelEdit.text.toString()
+        prefs.autoModel = autoModelSw.isChecked
         prefs.geminiKey = geminiKeyEdit.text.toString()
         prefs.geminiModel = geminiModelEdit.text.toString()
         prefs.provider = if (providerGroup.checkedRadioButtonId == claudeRadioId) "claude" else "gemini"
