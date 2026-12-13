@@ -1,6 +1,8 @@
 package com.yuki.assistant
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.LinearGradient
@@ -110,10 +112,130 @@ class AvatarView(context: Context) : View(context) {
 
     private val shown: Emotion get() = if (held) Emotion.SURPRISED else emotion
 
+    // ---------- Режим иллюстраций (кадры из assets/yuki/*.png) ----------
+
+    companion object {
+        private val cache = HashMap<String, Bitmap?>()
+        @Volatile private var loaded = false
+
+        /** Грузит кадры один раз на всё приложение. Нет файла — null. */
+        fun frames(ctx: Context): Map<String, Bitmap?> {
+            if (!loaded) synchronized(cache) {
+                if (!loaded) {
+                    val names = listOf("neutral", "blink", "talk", "happy", "shy", "thinking",
+                        "surprised", "sad", "sleepy", "annoyed",
+                        "xmas_neutral", "xmas_blink", "xmas_talk", "xmas_happy", "xmas_shy")
+                    for (n in names) {
+                        cache[n] = try {
+                            ctx.assets.open("yuki/$n.png").use { BitmapFactory.decodeStream(it) }
+                        } catch (_: Exception) { null }
+                    }
+                    loaded = true
+                }
+            }
+            return cache
+        }
+    }
+
+    private val sprites: Map<String, Bitmap?> by lazy { frames(context.applicationContext) }
+    private val bmpPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private var curFrame: Bitmap? = null
+    private var prevFrame: Bitmap? = null
+    private var frameChangedAt = 0L
+    private val dst = RectF()
+
+    private fun emotionFrame(e: Emotion): String = when (e) {
+        Emotion.HAPPY -> "happy"
+        Emotion.SHY -> "shy"
+        Emotion.THINKING -> "thinking"
+        Emotion.SURPRISED -> "surprised"
+        Emotion.SAD -> "sad"
+        Emotion.SLEEPY -> "sleepy"
+        Emotion.ANNOYED -> "annoyed"
+        else -> "neutral"
+    }
+
+    /** Ищет кадр: сначала новогодний (если включён), потом обычный, потом нейтральный. */
+    private fun pick(name: String): Bitmap? {
+        if (festive) sprites["xmas_$name"]?.let { return it }
+        sprites[name]?.let { return it }
+        if (festive) sprites["xmas_neutral"]?.let { return it }
+        return sprites["neutral"]
+    }
+
+    private fun drawSprites(c: Canvas, now: Long, t: Float): Boolean {
+        if (sprites["neutral"] == null) return false
+        val e = shown
+        var name = emotionFrame(e)
+        if (speaking) {
+            // губы: чередуем «рот открыт» и спокойное лицо
+            val open = sin(t * 11f) * abs(sin(t * 3.7f)) > 0.15f
+            name = if (open) "talk" else "neutral"
+        } else if (now < blinkEnd && name == "neutral") {
+            name = "blink"
+        }
+        val frame = pick(name)
+        if (frame !== curFrame) {
+            prevFrame = curFrame
+            curFrame = frame
+            frameChangedAt = now
+        }
+        val bmp = curFrame ?: return false
+
+        val breathe = sin(t * 2.1f)
+        val tilt = sin(t * 0.6f) * 1.2f + when (e) {
+            Emotion.THINKING -> 2.5f
+            Emotion.SHY -> -2f
+            Emotion.LISTENING -> 1.5f
+            Emotion.SLEEPY -> 2f
+            else -> 0f
+        } + if (held) sin(t * 30f) * 1.5f else 0f
+
+        val k = min(width / bmp.width.toFloat(), height / bmp.height.toFloat())
+        val w = bmp.width * k
+        val h = bmp.height * k
+        val left = (width - w) / 2f
+        val top = height - h
+        dst.set(left, top, left + w, top + h)
+
+        c.save()
+        c.rotate(tilt, width / 2f, height.toFloat())
+        c.scale(1f, 1f + breathe * 0.006f, width / 2f, height.toFloat())
+        c.translate(0f, breathe * 0.6f)
+        // мягкая смена кадров (кроме моргания и речи — там мгновенно)
+        val fade = ((now - frameChangedAt) / 160f).coerceIn(0f, 1f)
+        val instant = speaking || name == "blink" || prevFrame == null
+        val p = prevFrame
+        if (!instant && fade < 1f && p != null) {
+            bmpPaint.alpha = 255
+            c.drawBitmap(p, null, dst, bmpPaint)
+            bmpPaint.alpha = (fade * 255).toInt()
+        } else {
+            bmpPaint.alpha = 255
+        }
+        c.drawBitmap(bmp, null, dst, bmpPaint)
+        bmpPaint.alpha = 255
+        c.restore()
+
+        // эффекты (точки, «z», снег) — в той же системе 200x260
+        val sc = min(width / 200f, height / 260f)
+        c.save()
+        c.translate((width - 200f * sc) / 2f, height - 260f * sc)
+        c.scale(sc, sc)
+        drawEffects(c, t)
+        if (festive) drawSnow(c, t)
+        c.restore()
+        return true
+    }
+
     override fun onDraw(c: Canvas) {
         val now = SystemClock.uptimeMillis()
         val t = (now - t0) / 1000f
         updateEyes(now)
+        if (drawSprites(c, now, t)) {
+            postInvalidateDelayed(33)
+            return
+        }
 
         val sc = min(width / 200f, height / 260f)
         c.save()

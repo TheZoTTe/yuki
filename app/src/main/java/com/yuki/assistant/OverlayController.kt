@@ -60,7 +60,12 @@ class OverlayController(
         addView(bubble, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
         ).apply { bottomMargin = dp(2f) })
-        addView(avatar, LinearLayout.LayoutParams(dp(120f), dp(156f)))
+        // с иллюстрациями кадр почти квадратный, у векторной — вытянутый
+        if (AvatarView.frames(ctx)["neutral"] != null) {
+            addView(avatar, LinearLayout.LayoutParams(dp(150f), dp(160f)))
+        } else {
+            addView(avatar, LinearLayout.LayoutParams(dp(120f), dp(156f)))
+        }
     }
 
     private val lp = WindowManager.LayoutParams(
