@@ -13,7 +13,10 @@ class Speaker(ctx: Context, private val prefs: Prefs) : TextToSpeech.OnInitListe
     var onDone: (() -> Unit)? = null
 
     private val h = Handler(Looper.getMainLooper())
-    private val tts = TextToSpeech(ctx.applicationContext, this)
+    private val tts = if (prefs.ttsEngine.isNotBlank())
+        TextToSpeech(ctx.applicationContext, this, prefs.ttsEngine)
+    else
+        TextToSpeech(ctx.applicationContext, this)
     private var ready = false
 
     @Volatile var isSpeaking = false
@@ -22,6 +25,10 @@ class Speaker(ctx: Context, private val prefs: Prefs) : TextToSpeech.OnInitListe
     override fun onInit(status: Int) {
         if (status != TextToSpeech.SUCCESS) return
         tts.language = Locale("ru", "RU")
+        // выбранный в настройках голос
+        if (prefs.voiceName.isNotBlank()) {
+            try { tts.voices?.firstOrNull { it.name == prefs.voiceName }?.let { tts.voice = it } } catch (_: Exception) {}
+        }
         tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
             override fun onStart(utteranceId: String?) {
                 h.post { isSpeaking = true; onStart?.invoke() }

@@ -45,6 +45,19 @@ class Prefs(ctx: Context) {
         get() = p.getFloat("pitch", 1.25f)
         set(v) = p.edit().putFloat("pitch", v.coerceIn(0.5f, 2.0f)).apply()
 
+    /** Выбранный движок синтеза речи (пакет) и голос. Пусто — системный по умолчанию. */
+    var ttsEngine: String
+        get() = p.getString("ttsEngine", "") ?: ""
+        set(v) = p.edit().putString("ttsEngine", v).apply()
+
+    var voiceName: String
+        get() = p.getString("voiceName", "") ?: ""
+        set(v) = p.edit().putString("voiceName", v).apply()
+
+    var voiceLabel: String
+        get() = p.getString("voiceLabel", "") ?: ""
+        set(v) = p.edit().putString("voiceLabel", v).apply()
+
     var blocked: String
         get() = p.getString("blocked", DEFAULT_BLOCKED) ?: DEFAULT_BLOCKED
         set(v) = p.edit().putString("blocked", v.trim()).apply()

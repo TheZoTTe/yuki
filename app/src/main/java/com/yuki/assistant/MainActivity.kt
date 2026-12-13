@@ -52,6 +52,8 @@ class MainActivity : Activity() {
     private lateinit var wanderSw: Switch
     private lateinit var beepSw: Switch
     private lateinit var autoModelSw: Switch
+    private lateinit var voiceBtn: Button
+    private var preview: VoicePreview? = null
     private lateinit var festiveSw: Switch
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
@@ -162,6 +164,8 @@ class MainActivity : Activity() {
         wakeEdit = field("Как её звать (слова через запятую)", prefs.wakeWords, InputType.TYPE_CLASS_TEXT)
         pitchEdit = field("Высота голоса (1.0 — обычная, 1.3 — выше)", prefs.pitch.toString(),
             InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL)
+        voiceBtn = button("🎙  Голос: " + prefs.voiceLabel.ifBlank { "системный по умолчанию" }) { pickVoice() }
+        note("Онлайн-голоса звучат живее, но нужен интернет. Нет русских голосов — установи «Распознавание и синтез речи от Google» и скачай русский голос в его настройках.")
         wanderSw = switch("Гулять по экрану", prefs.wander)
         beepSw = switch("Глушить писк микрофона в режиме ожидания (заодно глушит уведомления, пока Ари слушает)", prefs.muteBeep)
         blockedEdit = field("Приватные приложения — сюда Ари не смотрит (пакеты через запятую)",
@@ -398,6 +402,56 @@ class MainActivity : Activity() {
         }
         col.addView(sw, lpTop(12))
         return sw
+    }
+
+
+    // ---------- Выбор голоса ----------
+
+    private fun currentPitch(): Float =
+        pitchEdit.text.toString().replace(',', '.').toFloatOrNull()?.coerceIn(0.5f, 2f) ?: prefs.pitch
+
+    private fun pickVoice() {
+        voiceBtn.isEnabled = false
+        voiceBtn.text = "🎙  Ищу голоса…"
+        VoiceCatalog.load(this) { list ->
+            voiceBtn.isEnabled = true
+            voiceBtn.text = "🎙  Голос: " + prefs.voiceLabel.ifBlank { "системный по умолчанию" }
+            if (isFinishing) return@load
+            if (list.isEmpty()) {
+                toast("Русских голосов не нашла. Установи «Распознавание и синтез речи от Google» и скачай русский голос.")
+                return@load
+            }
+            val pv = VoicePreview(this).also { preview = it }
+            var chosen = list.indexOfFirst { it.name == prefs.voiceName && it.engine == prefs.ttsEngine }
+            android.app.AlertDialog.Builder(this)
+                .setTitle("Голос Ари — коснись, чтобы послушать")
+                .setSingleChoiceItems(list.map { it.label }.toTypedArray(), chosen) { _, which ->
+                    chosen = which
+                    pv.play(list[which], currentPitch())
+                }
+                .setPositiveButton("Выбрать") { _, _ ->
+                    if (chosen >= 0) {
+                        val o = list[chosen]
+                        prefs.ttsEngine = o.engine
+                        prefs.voiceName = o.name
+                        prefs.voiceLabel = o.label
+                        voiceBtn.text = "🎙  Голос: " + o.label
+                        toast(if (YukiService.running) "Голос выбран. Перезапусти Ари." else "Голос выбран.")
+                    }
+                }
+                .setNeutralButton("Системный") { _, _ ->
+                    prefs.ttsEngine = ""; prefs.voiceName = ""; prefs.voiceLabel = ""
+                    voiceBtn.text = "🎙  Голос: системный по умолчанию"
+                }
+                .setNegativeButton("Отмена", null)
+                .setOnDismissListener { pv.shutdown(); preview = null }
+                .show()
+        }
+    }
+
+    override fun onDestroy() {
+        preview?.shutdown()
+        super.onDestroy()
     }
 
     private fun toast(s: String) = Toast.makeText(this, s, Toast.LENGTH_LONG).show()
