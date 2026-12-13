@@ -11,7 +11,7 @@ import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 
 /**
- * Слух Юки.
+ * Слух Ари.
  * WAKE — слушает по кругу и ждёт своё имя.
  * COMMAND — слушает одну фразу-просьбу.
  */
@@ -150,7 +150,7 @@ class VoiceController(
         }
     }
 
-    /** Если во фразе есть имя Юки — вернёт всё, что сказано после него (может быть пустым). */
+    /** Если во фразе есть имя Ари — вернёт всё, что сказано после него (может быть пустым). */
     private fun afterWakeWord(phrase: String): String? {
         val s = phrase.lowercase()
         for (w in prefs.wakeList()) {

@@ -16,7 +16,7 @@ import android.os.SystemClock
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
-/** Сердце Юки: держит её на экране, слушает, думает и говорит. */
+/** Сердце Ари: держит её на экране, слушает, думает и говорит. */
 class YukiService : Service(), VoiceController.Listener, Brain.Callback {
 
     companion object {
@@ -86,7 +86,7 @@ class YukiService : Service(), VoiceController.Listener, Brain.Callback {
             return
         }
         overlay.avatar.emotion = Emotion.SHY
-        val name = (prefs.wakeList().firstOrNull() ?: "юки").replaceFirstChar { it.uppercase() }
+        val name = (prefs.wakeList().firstOrNull() ?: "ари").replaceFirstChar { it.uppercase() }
         if (prefs.festive) {
             reply("…С наступающим. Я тут, если что — позови: «$name».", false)
         } else {
@@ -226,7 +226,7 @@ class YukiService : Service(), VoiceController.Listener, Brain.Callback {
 
     private fun startInForeground() {
         val nm = getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel(CHANNEL, "Юки", NotificationManager.IMPORTANCE_LOW))
+        nm.createNotificationChannel(NotificationChannel(CHANNEL, "Ари", NotificationManager.IMPORTANCE_LOW))
         val stopPi = PendingIntent.getService(
             this, 1, Intent(this, YukiService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE
         )
@@ -235,11 +235,11 @@ class YukiService : Service(), VoiceController.Listener, Brain.Callback {
         )
         val n = Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat)
-            .setContentTitle("Юки рядом")
+            .setContentTitle("Ари рядом")
             .setContentText("Позови её по имени или коснись")
             .setContentIntent(openPi)
             .setOngoing(true)
-            .addAction(Notification.Action.Builder(null as Icon?, "Убрать Юки", stopPi).build())
+            .addAction(Notification.Action.Builder(null as Icon?, "Убрать Ари", stopPi).build())
             .build()
         if (Build.VERSION.SDK_INT >= 29) {
             startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)

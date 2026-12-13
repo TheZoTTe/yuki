@@ -27,7 +27,7 @@ import kotlin.math.sign
 import kotlin.math.sin
 import kotlin.random.Random
 
-/** Окно поверх всех приложений: Юки + облачко с репликой. Её можно таскать, она сама гуляет. */
+/** Окно поверх всех приложений: Ари + облачко с репликой. Её можно таскать, она сама гуляет. */
 class OverlayController(
     private val ctx: Context,
     private val prefs: Prefs,
@@ -101,7 +101,7 @@ class OverlayController(
         wm.addView(root, lp)
         attached = true
         setupTouch()
-        // Облачко растёт вверх, а Юки остаётся на месте.
+        // Облачко растёт вверх, а Ари остаётся на месте.
         root.addOnLayoutChangeListener { _, l, t, r, b, ol, ot, oRight, ob ->
             if (oRight - ol == 0) return@addOnLayoutChangeListener
             val dw = (r - l) - (oRight - ol)

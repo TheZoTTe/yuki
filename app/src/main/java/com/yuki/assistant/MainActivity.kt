@@ -80,7 +80,7 @@ class MainActivity : Activity() {
         }
 
         val avatar = AvatarView(this).apply { emotion = Emotion.SHY; festive = pal.festive }
-        // в новогоднем режиме в меню — праздничный портрет Юки
+        // в новогоднем режиме в меню — праздничный портрет Ари
         val menuArt = if (pal.festive) {
             try { assets.open("yuki/menu_xmas.png").use { android.graphics.BitmapFactory.decodeStream(it) } } catch (_: Exception) { null }
         } else null
@@ -89,7 +89,7 @@ class MainActivity : Activity() {
         val emotions = Emotion.values()
         var ei = emotions.indexOf(Emotion.SHY)
 
-        root.addView(text("Юки", 34f, pal.ink, bold = true).apply {
+        root.addView(text("Ари", 34f, pal.ink, bold = true).apply {
             gravity = Gravity.CENTER
             letterSpacing = 0.08f
         })
@@ -106,8 +106,8 @@ class MainActivity : Activity() {
         card("Состояние", "✨")
         statusView = text("", 15f, pal.ink).apply { setLineSpacing(dp(4).toFloat(), 1f) }
         col.addView(statusView, lpTop(4))
-        startBtn = button("▶  Запустить Юки", primary = true) { toggle() }
-        note("Подержи Юки пальцем — она замолчит и отменит текущее дело. Остановить можно и кнопкой в уведомлении.")
+        startBtn = button("▶  Запустить Ари", primary = true) { toggle() }
+        note("Подержи Ари пальцем — она замолчит и отменит текущее дело. Остановить можно и кнопкой в уведомлении.")
 
         // ---------- Разрешения ----------
         card("Разрешения", "🔑")
@@ -118,7 +118,7 @@ class MainActivity : Activity() {
         button("Спецвозможности (чтобы видела экран и нажимала)") {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         }
-        note("Найди «Юки — управление телефоном» и включи. Если переключатель серый: «Сведения о приложении» → ⋮ → «Разрешить ограниченные настройки».")
+        note("Найди «Ари — управление телефоном» и включи. Если переключатель серый: «Сведения о приложении» → ⋮ → «Разрешить ограниченные настройки».")
         button("Сведения о приложении") {
             startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
         }
@@ -146,7 +146,7 @@ class MainActivity : Activity() {
         button("Где взять ключ Gemini (бесплатно)") {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://aistudio.google.com/apikey")))
         }
-        note("Поменял мозг или ключ — нажми «Сохранить» и перезапусти Юки.")
+        note("Поменял мозг или ключ — нажми «Сохранить» и перезапусти Ари.")
 
         // ---------- Характер ----------
         card("Характер и поведение", "❄")
@@ -154,20 +154,20 @@ class MainActivity : Activity() {
         festiveSw.setOnCheckedChangeListener { _, on ->
             save()
             prefs.festive = on
-            if (YukiService.running) toast("Перезапусти Юки, чтобы она переоделась")
+            if (YukiService.running) toast("Перезапусти Ари, чтобы она переоделась")
             recreate()
         }
         wakeEdit = field("Как её звать (слова через запятую)", prefs.wakeWords, InputType.TYPE_CLASS_TEXT)
         pitchEdit = field("Высота голоса (1.0 — обычная, 1.3 — выше)", prefs.pitch.toString(),
             InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL)
         wanderSw = switch("Гулять по экрану", prefs.wander)
-        beepSw = switch("Глушить писк микрофона в режиме ожидания (заодно глушит уведомления, пока Юки слушает)", prefs.muteBeep)
-        blockedEdit = field("Приватные приложения — сюда Юки не смотрит (пакеты через запятую)",
+        beepSw = switch("Глушить писк микрофона в режиме ожидания (заодно глушит уведомления, пока Ари слушает)", prefs.muteBeep)
+        blockedEdit = field("Приватные приложения — сюда Ари не смотрит (пакеты через запятую)",
             prefs.blocked, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE)
         button("💾  Сохранить", primary = true) { save(); toast("Сохранено") }
 
         col = root
-        root.addView(text(if (pal.festive) "❄ С любовью, Юки ❄" else "Юки 0.2", 12f, pal.muted).apply {
+        root.addView(text(if (pal.festive) "❄ С любовью, Ари ❄" else "Ари 0.2", 12f, pal.muted).apply {
             gravity = Gravity.CENTER
         }, lpTop(24))
 
@@ -282,9 +282,9 @@ class MainActivity : Activity() {
             append(mark(granted(Manifest.permission.RECORD_AUDIO))).append("  Микрофон\n")
             append(mark(a11yEnabled())).append("  Спецвозможности (руки и глаза)\n")
             append(mark(prefs.activeKey.isNotBlank())).append("  Ключ API (").append(if (prefs.useGemini) "Gemini" else "Claude").append(")\n")
-            append(if (YukiService.running) "💜  Юки на экране" else "💤  Юки спит")
+            append(if (YukiService.running) "💜  Ари на экране" else "💤  Ари спит")
         }
-        startBtn.text = if (YukiService.running) "■  Убрать Юки" else "▶  Запустить Юки"
+        startBtn.text = if (YukiService.running) "■  Убрать Ари" else "▶  Запустить Ари"
     }
 
     // ---------- Мини-конструктор интерфейса ----------

@@ -2,7 +2,7 @@ package com.yuki.assistant
 
 import android.content.Context
 
-/** Настройки Юки (хранятся только на телефоне). */
+/** Настройки Ари (хранятся только на телефоне). */
 class Prefs(ctx: Context) {
     private val p = ctx.getSharedPreferences("yuki", Context.MODE_PRIVATE)
 
@@ -33,7 +33,7 @@ class Prefs(ctx: Context) {
         set(v) = p.edit().putString("model", v.trim().ifEmpty { DEFAULT_MODEL }).apply()
 
     var wakeWords: String
-        get() = p.getString("wake", DEFAULT_WAKE) ?: DEFAULT_WAKE
+        get() = (p.getString("wake", DEFAULT_WAKE) ?: DEFAULT_WAKE).let { if (it == OLD_WAKE) DEFAULT_WAKE else it }
         set(v) = p.edit().putString("wake", v.trim().ifEmpty { DEFAULT_WAKE }).apply()
 
     var pitch: Float
@@ -66,7 +66,8 @@ class Prefs(ctx: Context) {
     companion object {
         const val DEFAULT_MODEL = "claude-sonnet-5-5"
         const val DEFAULT_GEMINI_MODEL = "gemini-flash-latest"
-        const val DEFAULT_WAKE = "юки,юкки,юка,юкий"
+        const val DEFAULT_WAKE = "ари,арии,ария"
+        const val OLD_WAKE = "юки,юкки,юка,юкий"
         const val DEFAULT_BLOCKED =
             "ru.sberbankmobile,com.idamob.tinkoff.android,ru.vtb24.mobilebanking.android," +
                 "ru.alfabank.mobile.android,ru.raiffeisennews,com.openbank,ru.gazprombank.android.mobilebank.app," +

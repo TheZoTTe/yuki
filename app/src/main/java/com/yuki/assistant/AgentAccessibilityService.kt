@@ -15,7 +15,7 @@ import android.annotation.TargetApi
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
-/** «Руки и глаза» Юки: читает экран, нажимает, листает, вводит текст, делает скриншоты. */
+/** «Руки и глаза» Ари: читает экран, нажимает, листает, вводит текст, делает скриншоты. */
 class AgentAccessibilityService : AccessibilityService() {
 
     companion object {

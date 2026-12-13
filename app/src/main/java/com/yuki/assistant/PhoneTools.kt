@@ -25,7 +25,7 @@ import java.util.Locale
 
 class ToolResult(val text: String, val imageB64: String? = null)
 
-/** Всё, что Юки умеет делать с телефоном. Вызывается из фонового потока. */
+/** Всё, что Ари умеет делать с телефоном. Вызывается из фонового потока. */
 class PhoneTools(
     private val ctx: Context,
     private val prefs: Prefs,
@@ -188,7 +188,7 @@ class PhoneTools(
 
     private inline fun withA11y(checkPrivate: Boolean, block: (AgentAccessibilityService) -> ToolResult): ToolResult {
         val a = AgentAccessibilityService.instance
-            ?: return ToolResult("Служба спецвозможностей Юки выключена — без неё я не вижу экран и не могу нажимать. Попроси включить её в настройках приложения Юки.")
+            ?: return ToolResult("Служба спецвозможностей Ари выключена — без неё я не вижу экран и не могу нажимать. Попроси включить её в настройках приложения Ари.")
         if (checkPrivate) {
             val pkg = a.currentPackage()
             if (pkg.isNotEmpty() && prefs.blockedList().contains(pkg)) {
@@ -342,7 +342,7 @@ class PhoneTools(
         val battery = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
         val app = AgentAccessibilityService.instance?.currentPackage()?.ifEmpty { null } ?: "неизвестно"
         val a11y = if (AgentAccessibilityService.instance != null) "включены" else "ВЫКЛЮЧЕНЫ"
-        val fest = if (prefs.festive) " На Юки новогодняя шапка и шарф — праздничное настроение." else ""
+        val fest = if (prefs.festive) " На Ари новогодняя шапка и шарф — праздничное настроение." else ""
         return "[Сейчас $time. Заряд $battery%. Открыто приложение: $app. Спецвозможности: $a11y.$fest]"
     }
 }

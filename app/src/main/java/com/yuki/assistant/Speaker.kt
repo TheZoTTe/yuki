@@ -7,7 +7,7 @@ import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import java.util.Locale
 
-/** Голос Юки (встроенный синтез речи Android, чуть выше обычного тона). */
+/** Голос Ари (встроенный синтез речи Android, чуть выше обычного тона). */
 class Speaker(ctx: Context, private val prefs: Prefs) : TextToSpeech.OnInitListener {
     var onStart: (() -> Unit)? = null
     var onDone: (() -> Unit)? = null
