@@ -42,6 +42,7 @@ class SkyView(context: Context, private val pal: Palette) : View(context) {
     override fun onDraw(c: Canvas) {
         val w = width.toFloat()
         val h = height.toFloat()
+        paint.color = Color.BLACK   // сброс прозрачности, оставшейся от прошлого кадра
         paint.shader = LinearGradient(0f, 0f, 0f, h, pal.bgTop, pal.bgBottom, Shader.TileMode.CLAMP)
         c.drawRect(0f, 0f, w, h, paint)
         paint.shader = null
