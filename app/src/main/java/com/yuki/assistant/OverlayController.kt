@@ -39,7 +39,7 @@ class OverlayController(
     private val dm = ctx.resources.displayMetrics
     private fun dp(v: Float) = (v * dm.density).toInt()
 
-    val avatar = AvatarView(ctx)
+    val avatar = AvatarView(ctx).apply { festive = prefs.festive }
 
     private val bubble = TextView(ctx).apply {
         setTextColor(Color.parseColor("#3B3050"))

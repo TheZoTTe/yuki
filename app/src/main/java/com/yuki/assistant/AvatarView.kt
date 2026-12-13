@@ -28,6 +28,8 @@ class AvatarView(context: Context) : View(context) {
     var speaking = false
     /** Пока её тащат пальцем — удивляется. */
     var held = false
+    /** Новогодний наряд: шапка, шарф и снежинки вокруг. */
+    var festive = false
     /** Внешнее управление взглядом (например, пока идёт). null — смотрит сама. */
     var lookOverride: PointF? = null
 
@@ -104,6 +106,7 @@ class AvatarView(context: Context) : View(context) {
 
         c.save(); head(c, breathe, tilt); drawBackHair(c, sway); c.restore()
         drawBody(c, breathe)
+        if (festive) drawScarf(c, breathe)
         c.save(); head(c, breathe, tilt)
         drawFace(c)
         drawEyes(c, now)
@@ -112,9 +115,11 @@ class AvatarView(context: Context) : View(context) {
         drawBangs(c, t)
         drawBrows(c)
         drawLocks(c, sway)
+        if (festive) drawHat(c)
         drawPin(c, t)
         c.restore()
         drawEffects(c, t)
+        if (festive) drawSnow(c, t)
 
         c.restore()
         postInvalidateDelayed(33)
@@ -341,7 +346,8 @@ class AvatarView(context: Context) : View(context) {
     }
 
     private fun drawBangs(c: Canvas, t: Float) {
-        // хохолок-ахоге
+        // хохолок-ахоге (под новогодней шапкой прячется)
+        if (!festive) {
         c.save()
         c.rotate(sin(t * 2.5f) * 8f, 100f, 34f)
         path.reset()
@@ -352,6 +358,7 @@ class AvatarView(context: Context) : View(context) {
         c.drawPath(path, f(hair))
         c.drawPath(path, s(hairLine, 1.3f))
         c.restore()
+        }
 
         path.reset()
         path.moveTo(50f, 112f)
@@ -471,5 +478,77 @@ class AvatarView(context: Context) : View(context) {
         path.quadTo(x, y, x, y - r)
         path.close()
         c.drawPath(path, f(Color.parseColor("#FFD36E")))
+    }
+
+    // ---------- Новогодний наряд ----------
+
+    private val festRed = Color.parseColor("#D6283A")
+    private val festRedDark = Color.parseColor("#A81B2B")
+    private val festRedLight = Color.parseColor("#F0505F")
+    private val furShade = Color.parseColor("#E3E8F2")
+
+    private fun drawScarf(c: Canvas, breathe: Float) {
+        c.save()
+        c.scale(1f, 1f + breathe * 0.008f, 100f, 260f)
+        path.reset()
+        path.moveTo(80f, 192f); path.quadTo(100f, 206f, 120f, 192f)
+        path.lineTo(124f, 208f); path.quadTo(100f, 224f, 76f, 208f); path.close()
+        c.drawPath(path, f(festRed))
+        path.reset()
+        path.moveTo(84f, 200f); path.quadTo(100f, 211f, 116f, 200f)
+        c.drawPath(path, s(festRedDark, 1.5f))
+        path.reset()
+        path.moveTo(104f, 212f); path.lineTo(118f, 210f); path.lineTo(122f, 250f); path.lineTo(106f, 252f); path.close()
+        c.drawPath(path, f(festRed))
+        c.drawLine(105f, 224f, 119f, 222f, s(Color.WHITE, 3f))
+        c.drawLine(106f, 236f, 120f, 234f, s(Color.WHITE, 3f))
+        val fr = s(festRed, 1.6f)
+        c.drawLine(108f, 252f, 108f, 258f, fr)
+        c.drawLine(112f, 252f, 112f, 259f, fr)
+        c.drawLine(116f, 251f, 116f, 258f, fr)
+        c.drawLine(120f, 251f, 120f, 257f, fr)
+        c.restore()
+    }
+
+    private fun drawHat(c: Canvas) {
+        path.reset()
+        path.moveTo(54f, 66f)
+        path.quadTo(60f, 20f, 104f, 12f)
+        path.quadTo(150f, 6f, 172f, 34f)
+        path.quadTo(180f, 48f, 170f, 56f)
+        path.quadTo(160f, 40f, 142f, 40f)
+        path.lineTo(148f, 66f)
+        path.quadTo(100f, 30f, 54f, 66f)
+        path.close()
+        c.drawPath(path, f(festRed))
+        c.drawPath(path, s(festRedDark, 1.4f))
+        path.reset()
+        path.moveTo(96f, 22f); path.quadTo(128f, 16f, 150f, 28f)
+        c.drawPath(path, s(festRedLight, 3f))
+        // меховая опушка
+        path.reset()
+        path.moveTo(50f, 72f); path.quadTo(100f, 26f, 150f, 72f)
+        c.drawPath(path, s(Color.WHITE, 15f))
+        for (k in 0..10) {
+            val tt = k / 10f
+            val x = (1 - tt) * (1 - tt) * 50f + 2 * (1 - tt) * tt * 100f + tt * tt * 150f
+            val y = (1 - tt) * (1 - tt) * 72f + 2 * (1 - tt) * tt * 26f + tt * tt * 72f
+            c.drawCircle(x, y + 1.5f, 1.1f, f(furShade))
+        }
+        // помпон
+        c.drawCircle(171f, 57f, 9f, f(Color.WHITE))
+        c.drawCircle(171f, 57f, 9f, s(furShade, 1.2f))
+    }
+
+    private fun drawSnow(c: Canvas, t: Float) {
+        for (i in 0 until 9) {
+            val seed = i * 37.3f
+            val y = ((t * (10f + i % 3 * 4f) + seed * 1.7f) % 290f) - 20f
+            val x = (seed * 5.3f % 200f) + sin(t * 0.8f + i) * 6f
+            fill.shader = null
+            fill.color = Color.WHITE
+            fill.alpha = 170 + (i % 3) * 25
+            c.drawCircle(x, y, 1.4f + (i % 3) * 0.6f, fill)
+        }
     }
 }

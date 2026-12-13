@@ -48,6 +48,11 @@ class Prefs(ctx: Context) {
         get() = p.getBoolean("wander", true)
         set(v) = p.edit().putBoolean("wander", v).apply()
 
+    /** Новогодняя тема: снег, гирлянда, шапка и шарф. */
+    var festive: Boolean
+        get() = p.getBoolean("festive", true)
+        set(v) = p.edit().putBoolean("festive", v).apply()
+
     var muteBeep: Boolean
         get() = p.getBoolean("muteBeep", true)
         set(v) = p.edit().putBoolean("muteBeep", v).apply()

@@ -87,7 +87,11 @@ class YukiService : Service(), VoiceController.Listener, Brain.Callback {
         }
         overlay.avatar.emotion = Emotion.SHY
         val name = (prefs.wakeList().firstOrNull() ?: "юки").replaceFirstChar { it.uppercase() }
-        reply("…Я тут. Если что — позови: «$name». Или просто коснись меня.", false)
+        if (prefs.festive) {
+            reply("…С наступающим. Я тут, если что — позови: «$name».", false)
+        } else {
+            reply("…Я тут. Если что — позови: «$name». Или просто коснись меня.", false)
+        }
     }
 
     private fun reply(text: String, waitForAnswer: Boolean) {

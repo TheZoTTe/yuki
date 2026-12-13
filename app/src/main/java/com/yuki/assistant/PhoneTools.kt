@@ -342,6 +342,7 @@ class PhoneTools(
         val battery = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
         val app = AgentAccessibilityService.instance?.currentPackage()?.ifEmpty { null } ?: "неизвестно"
         val a11y = if (AgentAccessibilityService.instance != null) "включены" else "ВЫКЛЮЧЕНЫ"
-        return "[Сейчас $time. Заряд $battery%. Открыто приложение: $app. Спецвозможности: $a11y.]"
+        val fest = if (prefs.festive) " На Юки новогодняя шапка и шарф — праздничное настроение." else ""
+        return "[Сейчас $time. Заряд $battery%. Открыто приложение: $app. Спецвозможности: $a11y.$fest]"
     }
 }
