@@ -62,7 +62,7 @@ class SkyView(context: Context, private val pal: Palette) : View(context) {
             c.drawCircle(x, y, f[2] * 1.6f * d, paint)
         }
         // сугроб внизу
-        paint.color = Color.argb(235, 236, 242, 255)
+        paint.color = Color.argb(55, 236, 242, 255)
         val p = Path()
         p.moveTo(0f, h)
         p.lineTo(0f, h - 26 * d)
