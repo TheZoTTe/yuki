@@ -80,7 +80,12 @@ class MainActivity : Activity() {
         }
 
         val avatar = AvatarView(this).apply { emotion = Emotion.SHY; festive = pal.festive }
-        root.addView(avatar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(220)))
+        // в новогоднем режиме в меню — праздничный портрет Юки
+        val menuArt = if (pal.festive) {
+            try { assets.open("yuki/menu_xmas.png").use { android.graphics.BitmapFactory.decodeStream(it) } } catch (_: Exception) { null }
+        } else null
+        avatar.fixedFrame = menuArt
+        root.addView(avatar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(if (menuArt != null) 290 else 220)))
         val emotions = Emotion.values()
         var ei = emotions.indexOf(Emotion.SHY)
 

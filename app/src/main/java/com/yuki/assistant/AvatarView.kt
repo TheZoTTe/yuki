@@ -138,6 +138,8 @@ class AvatarView(context: Context) : View(context) {
     }
 
     private val sprites: Map<String, Bitmap?> by lazy { frames(context.applicationContext) }
+    /** Если задана — всегда показывается эта картинка (например, праздничный портрет в меню). */
+    var fixedFrame: Bitmap? = null
     private val bmpPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private var curFrame: Bitmap? = null
     private var prevFrame: Bitmap? = null
@@ -157,6 +159,7 @@ class AvatarView(context: Context) : View(context) {
 
     /** Ищет кадр: сначала новогодний (если включён), потом обычный, потом нейтральный. */
     private fun pick(name: String): Bitmap? {
+        fixedFrame?.let { return it }
         if (festive) sprites["xmas_$name"]?.let { return it }
         sprites[name]?.let { return it }
         if (festive) sprites["xmas_neutral"]?.let { return it }
@@ -164,7 +167,7 @@ class AvatarView(context: Context) : View(context) {
     }
 
     private fun drawSprites(c: Canvas, now: Long, t: Float): Boolean {
-        if (sprites["neutral"] == null) return false
+        if (fixedFrame == null && sprites["neutral"] == null) return false
         val e = shown
         var name = emotionFrame(e)
         if (speaking) {
