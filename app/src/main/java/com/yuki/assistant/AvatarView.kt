@@ -7,17 +7,20 @@ import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PointF
+import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
 import android.os.SystemClock
 import android.view.View
 import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
 
 /**
- * Юки: беловолосая тихоня-дандэрэ, нарисованная векторами прямо в коде.
+ * Юки: беловолосая тихоня-дандэрэ в аниме-стиле, нарисованная векторами прямо в коде.
+ * Объёмные волосы с прядями и бликами, слоистые глаза, мягкие тени на лице и одежде.
  * Моргает, дышит, качает головой, водит глазами, шевелит губами при речи
  * и меняет выражение лица под эмоцию.
  * Внутренняя система координат — 200 x 260.
@@ -42,29 +45,34 @@ class AvatarView(context: Context) : View(context) {
     private var nextBlink = 0L
     private var blinkEnd = 0L
 
-    // Палитра
-    private val hair = Color.parseColor("#F7F6FC")
-    private val hairBack = Color.parseColor("#DDD7F0")
-    private val hairShade = Color.parseColor("#CFC7E8")
+    // ---------- Палитра ----------
     private val hairLine = Color.parseColor("#A99FCB")
-    private val skin = Color.parseColor("#FFEEE6")
-    private val skinShade = Color.parseColor("#F5D3C7")
-    private val sweater = Color.parseColor("#7E95BF")
-    private val sweaterShade = Color.parseColor("#6880AA")
-    private val eyeLine = Color.parseColor("#3B3050")
-    private val irisTop = Color.parseColor("#6D4FC0")
-    private val irisBottom = Color.parseColor("#EA8FBE")
-    private val pupil = Color.parseColor("#2A1E3D")
-    private val lidShadow = Color.parseColor("#557C6AA8")
-    private val brow = Color.parseColor("#B3AACB")
-    private val blush = Color.parseColor("#FF8DA6")
-    private val mouthLine = Color.parseColor("#B9576A")
-    private val mouthFill = Color.parseColor("#C9606F")
+    private val hairStrand = Color.parseColor("#CBC2E6")
+    private val hairBackStrand = Color.parseColor("#A398CC")
+    private val skinShade = Color.parseColor("#F4CFC2")
+    private val neckSkin = Color.parseColor("#F8DCD0")
+    private val neckShadow = Color.parseColor("#E7B9AA")
+    private val eyeLine = Color.parseColor("#2E2142")
+    private val irisRim = Color.parseColor("#24164A")
+    private val pupil = Color.parseColor("#170E30")
+    private val eyeWhite = Color.parseColor("#FBFAFF")
+    private val crease = Color.parseColor("#C79B9E")
+    private val lowerLash = Color.parseColor("#7A5A72")
+    private val brow = Color.parseColor("#B5ABD0")
+    private val mouthLine = Color.parseColor("#B85A6B")
+    private val mouthFill = Color.parseColor("#B44E62")
+    private val lip = Color.parseColor("#EDA6AE")
     private val tongue = Color.parseColor("#F29AA5")
-    private val pin = Color.parseColor("#79C2F2")
+    private val noseShade = Color.parseColor("#DDA595")
+    private val hoodDark = Color.parseColor("#5A6E9C")
+    private val hoodFold = Color.parseColor("#4E6190")
+    private val hoodLight = Color.parseColor("#B7C6E6")
+    private val pin = Color.parseColor("#6CB8EE")
     private val fxColor = Color.parseColor("#8A7FB5")
 
+    // ---------- Кисти ----------
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    private val grad = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
@@ -78,8 +86,27 @@ class AvatarView(context: Context) : View(context) {
     private val path2 = Path()
     private val rect = RectF()
 
+    // Градиенты в локальных координатах (холст двигается вместе с ней).
+    private fun vgrad(y0: Float, y1: Float, vararg colors: String) = LinearGradient(
+        0f, y0, 0f, y1, colors.map { Color.parseColor(it) }.toIntArray(), null, Shader.TileMode.CLAMP
+    )
+    private val shBackHair = vgrad(20f, 250f, "#ECE8F8", "#ADA3D6")
+    private val shBangs = vgrad(30f, 115f, "#FFFFFF", "#E2DCF4")
+    private val shLock = vgrad(80f, 220f, "#FBFAFF", "#CFC6EA")
+    private val shSkin = vgrad(55f, 180f, "#FFF3EC", "#FCE3D8")
+    private val shHoodie = vgrad(200f, 262f, "#93A7D1", "#5D71A0")
+    /** Радужка рисуется в своих координатах с центром в 0,0. */
+    private val shIris = LinearGradient(0f, -12.5f, 0f, 12.5f,
+        intArrayOf(Color.parseColor("#2E1E62"), Color.parseColor("#7650C6"), Color.parseColor("#F4A2CF")),
+        floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP)
+    private val shBlush = RadialGradient(0f, 0f, 14f,
+        Color.argb(140, 255, 143, 168), Color.argb(0, 255, 143, 168), Shader.TileMode.CLAMP)
+
     private fun f(c: Int): Paint { fill.shader = null; fill.color = c; return fill }
+    private fun f(c: Int, alpha: Int): Paint { fill.shader = null; fill.color = c; fill.alpha = alpha; return fill }
+    private fun g(s: Shader, alpha: Int = 255): Paint { grad.shader = s; grad.alpha = alpha; return grad }
     private fun s(c: Int, w: Float): Paint { line.color = c; line.strokeWidth = w; return line }
+    private fun s(c: Int, w: Float, alpha: Int): Paint { line.color = c; line.strokeWidth = w; line.alpha = alpha; return line }
 
     private val shown: Emotion get() = if (held) Emotion.SURPRISED else emotion
 
@@ -111,6 +138,7 @@ class AvatarView(context: Context) : View(context) {
         drawFace(c)
         drawEyes(c, now)
         drawBlush(c)
+        drawNose(c)
         drawMouth(c, t)
         drawBangs(c, t)
         drawBrows(c)
@@ -153,121 +181,219 @@ class AvatarView(context: Context) : View(context) {
         lookY += (ty - lookY) * 0.15f
     }
 
+    // ---------- Волосы сзади ----------
+
     private fun drawBackHair(c: Canvas, sway: Float) {
         path.reset()
-        path.moveTo(100f, 22f)
-        path.cubicTo(28f, 22f, 20f, 110f, 28f + sway, 242f)
-        path.quadTo(100f, 252f, 172f + sway, 242f)
-        path.cubicTo(180f, 110f, 172f, 22f, 100f, 22f)
+        path.moveTo(100f, 20f)
+        path.cubicTo(26f, 20f, 18f, 112f, 26f + sway, 244f)
+        path.quadTo(100f, 254f, 174f + sway, 244f)
+        path.cubicTo(182f, 112f, 174f, 20f, 100f, 20f)
         path.close()
-        c.drawPath(path, f(hairBack))
-        c.drawPath(path, s(hairLine, 1.4f))
+        c.drawPath(path, g(shBackHair))
+        c.drawPath(path, s(Color.parseColor("#9C91C6"), 1.2f))
+        // тень за шеей — глубина
+        path.reset()
+        path.moveTo(68f, 120f)
+        path.cubicTo(64f, 170f, 68f, 210f, 72f + sway * 0.5f, 238f)
+        path.lineTo(128f + sway * 0.5f, 238f)
+        path.cubicTo(132f, 210f, 136f, 170f, 132f, 120f)
+        path.close()
+        c.drawPath(path, f(Color.parseColor("#9A8FC3"), 140))
+        // пряди
+        val strands = floatArrayOf(40f, 34f, 52f, 48f, 148f, 152f, 160f, 166f)
+        var i = 0
+        while (i < strands.size) {
+            path.reset()
+            path.moveTo(strands[i], 70f)
+            path.quadTo(strands[i] - 4f, 160f, strands[i + 1] + sway, 238f)
+            c.drawPath(path, s(hairBackStrand, 1.3f, 180))
+            i += 2
+        }
+        line.alpha = 255
     }
+
+    // ---------- Тело ----------
 
     private fun drawBody(c: Canvas, breathe: Float) {
         c.save()
         c.scale(1f, 1f + breathe * 0.008f, 100f, 260f)
-        // шея
-        c.drawRect(90f, 158f, 110f, 206f, f(skinShade))
-        // свитер
+        // шея и тень от подбородка
         path.reset()
-        path.moveTo(24f, 262f)
-        path.cubicTo(30f, 214f, 62f, 200f, 100f, 200f)
-        path.cubicTo(138f, 200f, 170f, 214f, 176f, 262f)
+        path.moveTo(90f, 150f); path.lineTo(110f, 150f); path.lineTo(112f, 206f); path.lineTo(88f, 206f); path.close()
+        c.drawPath(path, f(neckSkin))
+        path.reset()
+        path.moveTo(88f, 166f); path.quadTo(100f, 182f, 112f, 166f)
+        path.lineTo(112f, 180f); path.quadTo(100f, 192f, 88f, 180f); path.close()
+        c.drawPath(path, f(neckShadow, 180))
+        // капюшон за шеей
+        path.reset()
+        path.moveTo(70f, 206f); path.quadTo(72f, 190f, 88f, 186f)
+        path.quadTo(100f, 196f, 112f, 186f); path.quadTo(128f, 190f, 130f, 206f); path.close()
+        c.drawPath(path, f(hoodDark))
+        // худи
+        path.reset()
+        path.moveTo(22f, 262f)
+        path.cubicTo(28f, 214f, 60f, 200f, 100f, 200f)
+        path.cubicTo(140f, 200f, 172f, 214f, 178f, 262f)
         path.close()
-        c.drawPath(path, f(sweater))
-        // вырез
+        c.drawPath(path, g(shHoodie))
+        // вырез с футболкой
+        path.reset(); path.moveTo(84f, 200f); path.lineTo(100f, 220f); path.lineTo(116f, 200f); path.close()
+        c.drawPath(path, f(Color.parseColor("#F3F1FA")))
+        path.reset(); path.moveTo(90f, 200f); path.lineTo(100f, 212f); path.lineTo(110f, 200f); path.close()
+        c.drawPath(path, f(neckSkin))
+        path.reset(); path.moveTo(84f, 200f); path.lineTo(100f, 221f); path.lineTo(116f, 200f)
+        c.drawPath(path, s(Color.parseColor("#C9C6DA"), 1.2f))
+        // блики на плечах и складки
+        path.reset(); path.moveTo(40f, 226f); path.quadTo(48f, 214f, 66f, 207f)
+        c.drawPath(path, s(hoodLight, 2f, 180))
+        path.reset(); path.moveTo(160f, 226f); path.quadTo(152f, 214f, 134f, 207f)
+        c.drawPath(path, s(hoodLight, 2f, 130))
+        line.alpha = 255
         path.reset()
-        path.moveTo(86f, 200f); path.lineTo(100f, 218f); path.lineTo(114f, 200f); path.close()
-        c.drawPath(path, f(skinShade))
-        c.drawLine(86f, 200f, 100f, 219f, s(Color.WHITE, 3f))
-        c.drawLine(114f, 200f, 100f, 219f, s(Color.WHITE, 3f))
-        // шнурки худи
-        c.drawLine(94f, 220f, 92f, 246f, s(Color.WHITE, 2f))
-        c.drawLine(106f, 220f, 108f, 246f, s(Color.WHITE, 2f))
-        c.drawCircle(92f, 248f, 2.2f, f(Color.WHITE))
-        c.drawCircle(108f, 248f, 2.2f, f(Color.WHITE))
-        // складки
-        c.drawLine(60f, 236f, 64f, 262f, s(sweaterShade, 1.6f))
-        c.drawLine(140f, 236f, 136f, 262f, s(sweaterShade, 1.6f))
+        path.moveTo(58f, 236f); path.quadTo(62f, 248f, 60f, 262f)
+        path.moveTo(142f, 236f); path.quadTo(138f, 248f, 140f, 262f)
+        path.moveTo(80f, 232f); path.quadTo(84f, 246f, 82f, 262f)
+        c.drawPath(path, s(hoodFold, 1.6f, 200))
+        line.alpha = 255
+        // шнурки с наконечниками
+        if (!festive) {
+            path.reset()
+            path.moveTo(94f, 221f); path.quadTo(92f, 236f, 92f, 247f)
+            path.moveTo(106f, 221f); path.quadTo(108f, 236f, 108f, 247f)
+            c.drawPath(path, s(Color.parseColor("#F3F3FA"), 1.8f))
+            rect.set(90.5f, 246f, 93.5f, 252f); c.drawRoundRect(rect, 1f, 1f, f(Color.parseColor("#C8CDD9")))
+            rect.set(106.5f, 246f, 109.5f, 252f); c.drawRoundRect(rect, 1f, 1f, f(Color.parseColor("#C8CDD9")))
+        }
         c.restore()
     }
 
+    // ---------- Лицо ----------
+
+    private val facePath = Path().apply {
+        moveTo(58f, 92f)
+        cubicTo(58f, 140f, 80f, 172f, 100f, 178f)
+        cubicTo(120f, 172f, 142f, 140f, 142f, 92f)
+        cubicTo(142f, 54f, 58f, 54f, 58f, 92f)
+        close()
+    }
+
     private fun drawFace(c: Canvas) {
+        c.drawPath(facePath, g(shSkin))
+        c.save()
+        c.clipPath(facePath)
+        // тень по правой скуле (свет слева сверху)
         path.reset()
-        path.moveTo(56f, 92f)
-        path.cubicTo(56f, 142f, 80f, 176f, 100f, 179f)
-        path.cubicTo(120f, 176f, 144f, 142f, 144f, 92f)
-        path.cubicTo(144f, 52f, 56f, 52f, 56f, 92f)
+        path.moveTo(142f, 92f)
+        path.cubicTo(142f, 140f, 120f, 172f, 100f, 178f)
+        path.cubicTo(114f, 168f, 132f, 140f, 134f, 100f)
         path.close()
-        c.drawPath(path, f(skin))
+        c.drawPath(path, f(skinShade, 190))
         // тень от чёлки
-        rect.set(60f, 102f, 140f, 116f)
-        fill.color = skinShade; fill.alpha = 110
-        c.drawOval(rect, fill)
-        // носик
-        c.drawLine(99.5f, 140f, 101f, 141.5f, s(skinShade, 1.8f))
+        path.reset()
+        path.moveTo(50f, 104f); path.lineTo(60f, 96f); path.lineTo(66f, 111f); path.lineTo(77f, 98f)
+        path.lineTo(89f, 113f); path.lineTo(101f, 97f); path.lineTo(115f, 114f); path.lineTo(126f, 99f)
+        path.lineTo(138f, 115f); path.lineTo(144f, 102f); path.lineTo(150f, 118f); path.lineTo(150f, 90f)
+        path.lineTo(50f, 90f); path.close()
+        c.drawPath(path, f(Color.parseColor("#EFC6B8"), 140))
+        c.restore()
     }
 
     private fun eyeOpen(): Float = when (shown) {
         Emotion.LISTENING -> 1.0f
-        Emotion.SURPRISED -> 1.1f
-        Emotion.SLEEPY -> 0.38f
-        Emotion.SHY, Emotion.SAD -> 0.74f
-        Emotion.ANNOYED -> 0.58f
-        else -> 0.84f   // дандэрэ: чуть сонный, спокойный взгляд
+        Emotion.SURPRISED -> 1.08f
+        Emotion.SLEEPY -> 0.4f
+        Emotion.SHY, Emotion.SAD -> 0.78f
+        Emotion.ANNOYED -> 0.6f
+        else -> 0.9f
     }
 
     private fun drawEyes(c: Canvas, now: Long) {
         val blinking = now < blinkEnd
         for (side in 0..1) {
             val cx = if (side == 0) 79f else 121f
-            val cy = 122f
-            val out = if (side == 0) -1f else 1f   // направление к внешнему уголку
+            val cy = 125f
+            val out = if (side == 0) -1f else 1f
 
             if (shown == Emotion.HAPPY) {
-                // глазки-дуги ^ ^
                 path.reset()
-                path.moveTo(cx - 11f, cy + 4f)
-                path.quadTo(cx, cy - 9f, cx + 11f, cy + 4f)
+                path.moveTo(cx - 12f, cy + 4f)
+                path.quadTo(cx, cy - 8f, cx + 12f, cy + 4f)
                 c.drawPath(path, s(eyeLine, 3f))
+                c.drawLine(cx + out * 12f, cy + 4f, cx + out * 16f, cy, s(eyeLine, 2f))
                 continue
             }
             if (blinking) {
                 path.reset()
-                path.moveTo(cx - 12f, cy + 6f)
-                path.quadTo(cx, cy + 11f, cx + 12f, cy + 6f)
+                path.moveTo(cx - 13f, cy + 8f)
+                path.quadTo(cx, cy + 13f, cx + 13f, cy + 8f)
                 c.drawPath(path, s(eyeLine, 2.8f))
+                c.drawLine(cx + out * 13f, cy + 8f, cx + out * 16f, cy + 5f, s(eyeLine, 1.6f))
                 continue
             }
 
-            val bottom = cy + 15f
-            val top = bottom - 31f * eyeOpen()
+            val bottom = cy + 14f
+            val top = bottom - 30f * eyeOpen()
             rect.set(cx - 13f, top, cx + 13f, bottom)
 
             c.save()
             path.reset(); path.addOval(rect, Path.Direction.CW)
             c.clipPath(path)
-            c.drawRect(rect, f(Color.WHITE))
+            c.drawRect(cx - 14f, top - 2f, cx + 14f, bottom + 2f, f(eyeWhite))
+
             val ix = cx + lookX * 4f
             val iy = cy + 2f + lookY * 3f
-            fill.color = Color.WHITE
-            fill.shader = LinearGradient(0f, iy - 12.5f, 0f, iy + 12.5f, irisTop, irisBottom, Shader.TileMode.CLAMP)
-            c.drawOval(ix - 10.5f, iy - 12.5f, ix + 10.5f, iy + 12.5f, fill)
-            fill.shader = null
-            c.drawOval(ix - 5f, iy - 6f, ix + 5f, iy + 6f, f(pupil))
-            c.drawRect(cx - 13f, top, cx + 13f, top + 4.5f, f(lidShadow))
-            c.drawCircle(ix - 3.5f, iy - 5f, 3f, f(Color.WHITE))
-            c.drawCircle(ix + 3.5f, iy + 4f, 1.4f, f(Color.WHITE))
+            c.save()
+            c.translate(ix, iy)
+            c.drawOval(-10f, -12.5f, 10f, 12.5f, g(shIris))
+            c.drawOval(-10f, -12.5f, 10f, 12.5f, s(irisRim, 1.3f))
+            // светлое полукольцо снизу
+            path2.reset(); path2.moveTo(-7f, 6f); path2.quadTo(0f, 11f, 7f, 6f)
+            c.drawPath(path2, s(Color.parseColor("#FFD1EA"), 2f, 180))
+            // волокна радужки
+            var a = 0
+            while (a < 360) {
+                val r = Math.toRadians(a.toDouble())
+                val cs = cos(r).toFloat()
+                val sn = sin(r).toFloat()
+                c.drawLine(cs * 5.5f, sn * 6.8f, cs * 8.8f, sn * 11f, s(Color.parseColor("#B48AE6"), 0.7f, 130))
+                a += 40
+            }
+            line.alpha = 255
+            c.drawOval(-4.4f, -5.8f, 4.4f, 5.8f, f(pupil))
             c.restore()
 
-            // ресницы
+            // тень века
+            c.drawRect(cx - 14f, top - 2f, cx + 14f, top + 4.5f, f(Color.parseColor("#6E5AA8"), 97))
+            // блики
+            c.drawOval(ix - 7.2f, iy - 8.2f, ix - 0.4f, iy - 2.8f, f(Color.WHITE))
+            c.drawCircle(ix + 4f, iy + 4.5f, 1.4f, f(Color.WHITE))
+            c.drawCircle(ix + 3.5f, iy - 6.5f, 0.9f, f(Color.WHITE, 230))
+            c.restore()
+
+            // верхние ресницы — утолщаются к внешнему уголку
             path.reset()
-            path.moveTo(cx - out * 13f, top + 3.5f)
-            path.quadTo(cx, top - 3f, cx + out * 14f, top + 1.5f)
-            path.lineTo(cx + out * 17.5f, top - 2f)
-            c.drawPath(path, s(eyeLine, 3.2f))
-            c.drawLine(cx + out * 7f, bottom + 0.5f, cx + out * 11.5f, bottom - 1.5f, s(eyeLine, 1.3f))
+            path.moveTo(cx - out * 13f, top + 4.5f)
+            path.quadTo(cx - out * 2f, top - 3.5f, cx + out * 14f, top + 1.5f)
+            path.lineTo(cx + out * 18f, top - 2.5f)
+            path.lineTo(cx + out * 14.5f, top + 4f)
+            path.quadTo(cx, top - 0.5f, cx - out * 13f, top + 4.5f)
+            path.close()
+            c.drawPath(path, f(eyeLine))
+            c.drawLine(cx + out * 10f, top, cx + out * 13f, top - 4.5f, s(eyeLine, 1.4f))
+            c.drawLine(cx + out * 14.5f, top + 2f, cx + out * 19f, top + 1f, s(eyeLine, 1.4f))
+            // складка века
+            path.reset()
+            path.moveTo(cx - out * 9f, top - 3.5f)
+            path.quadTo(cx + out * 1f, top - 8.5f, cx + out * 12f, top - 4f)
+            c.drawPath(path, s(crease, 1f, 200))
+            line.alpha = 255
+            // нижние ресницы
+            path.reset()
+            path.moveTo(cx + out * 3f, bottom + 0.8f)
+            path.quadTo(cx + out * 9f, bottom, cx + out * 12.5f, bottom - 3f)
+            c.drawPath(path, s(lowerLash, 1.1f))
         }
     }
 
@@ -287,135 +413,163 @@ class AvatarView(context: Context) : View(context) {
         for (side in 0..1) {
             val cx = if (side == 0) 79f else 121f
             val out = if (side == 0) -1f else 1f
-            line.alpha = 255
-            c.drawLine(cx + out * 10f, 101f + raise, cx - out * 8f, 101f + raise + inner, s(brow, 2.2f))
+            path.reset()
+            path.moveTo(cx + out * 10f, 104f + raise)
+            path.quadTo(cx, 101f + raise, cx - out * 8f, 104f + raise + inner)
+            // сквозь чёлку брови видны полупрозрачно — как в аниме
+            c.drawPath(path, s(brow, 1.8f, 200))
         }
+        line.alpha = 255
     }
 
     private fun drawBlush(c: Canvas) {
         val b = when (shown) {
             Emotion.SHY -> 1f
-            Emotion.HAPPY -> 0.6f
-            Emotion.SURPRISED -> 0.4f
-            else -> 0.25f
+            Emotion.HAPPY -> 0.75f
+            Emotion.SURPRISED -> 0.6f
+            else -> 0.45f
         }
-        fill.shader = null
-        fill.color = blush
-        fill.alpha = (b * 150).toInt()
-        c.drawOval(61f, 136f, 85f, 146f, fill)
-        c.drawOval(115f, 136f, 139f, 146f, fill)
+        for (x in floatArrayOf(73f, 127f)) {
+            c.save()
+            c.translate(x, 146f)
+            c.scale(1f, 0.5f)
+            c.drawCircle(0f, 0f, 14f, g(shBlush, (b * 255).toInt()))
+            c.restore()
+        }
+        grad.alpha = 255
         if (shown == Emotion.SHY) {
             for (k in 0..2) {
-                c.drawLine(66f + k * 5f, 144f, 69f + k * 5f, 137f, s(mouthLine, 1.1f))
-                c.drawLine(120f + k * 5f, 144f, 123f + k * 5f, 137f, s(mouthLine, 1.1f))
+                c.drawLine(66f + k * 5f, 148f, 69f + k * 5f, 142f, s(Color.parseColor("#E07C8E"), 0.9f))
+                c.drawLine(120f + k * 5f, 148f, 123f + k * 5f, 142f, s(Color.parseColor("#E07C8E"), 0.9f))
             }
         }
     }
 
+    private fun drawNose(c: Canvas) {
+        path.reset()
+        path.moveTo(102f, 138f)
+        path.quadTo(104.5f, 143f, 100.5f, 145f)
+        c.drawPath(path, s(noseShade, 1.3f))
+        c.drawCircle(99f, 141f, 0.8f, f(Color.WHITE, 200))
+    }
+
     private fun drawMouth(c: Canvas, t: Float) {
-        val m = s(mouthLine, 2f)
         if (speaking) {
             val o = (0.35f + 0.65f * abs(sin(t * 11f))) * (0.6f + 0.4f * abs(sin(t * 3.7f)))
             val h = 2f + 7f * o
-            c.drawOval(95.5f, 153f, 104.5f, 153f + h, f(mouthFill))
-            if (h > 5f) c.drawOval(97f, 153f + h * 0.55f, 103f, 153f + h, f(tongue))
+            c.drawOval(95.5f, 155f, 104.5f, 155f + h, f(mouthFill))
+            if (h > 5f) c.drawOval(97f, 155f + h * 0.55f, 103f, 155f + h, f(tongue))
             return
         }
         path.reset()
         when (shown) {
             Emotion.HAPPY -> {
-                path.moveTo(93f, 153f); path.quadTo(100f, 162f, 107f, 153f); path.close()
+                path.moveTo(94f, 156f); path.quadTo(100f, 164f, 106f, 156f); path.quadTo(100f, 158.5f, 94f, 156f); path.close()
                 c.drawPath(path, f(mouthFill))
+                path.reset(); path.moveTo(97f, 160.5f); path.quadTo(100f, 162f, 103f, 160.5f)
+                c.drawPath(path, s(Color.parseColor("#F49AAA"), 1.2f))
                 return
             }
             Emotion.SHY -> {
-                path.moveTo(95f, 156f)
-                path.quadTo(97.5f, 154f, 100f, 156f)
-                path.quadTo(102.5f, 158f, 105f, 156f)
+                path.moveTo(95f, 158f)
+                path.quadTo(97.5f, 156f, 100f, 158f)
+                path.quadTo(102.5f, 160f, 105f, 158f)
             }
-            Emotion.SURPRISED -> {
-                c.drawOval(97f, 152f, 103f, 160f, f(mouthFill)); return
+            Emotion.SURPRISED -> { c.drawOval(97f, 154f, 103f, 162f, f(Color.parseColor("#9E4257"))); return }
+            Emotion.SAD -> { path.moveTo(95.5f, 160f); path.quadTo(100f, 155.5f, 104.5f, 160f) }
+            Emotion.ANNOYED -> { path.moveTo(95.5f, 159f); path.lineTo(104.5f, 157f) }
+            Emotion.THINKING -> { path.moveTo(99f, 158f); path.quadTo(103f, 159.5f, 107f, 157f) }
+            Emotion.SLEEPY -> { c.drawOval(98.5f, 157f, 101.5f, 160f, f(mouthFill)); return }
+            else -> {
+                path.moveTo(95.5f, 158f); path.quadTo(100f, 159.6f, 104.5f, 158f)
+                c.drawPath(path, s(mouthLine, 1.5f))
+                path.reset(); path.moveTo(98f, 161.5f); path.quadTo(100f, 162.3f, 102f, 161.5f)
+                c.drawPath(path, s(lip, 1.2f))
+                return
             }
-            Emotion.SAD -> { path.moveTo(95f, 158f); path.quadTo(100f, 153f, 105f, 158f) }
-            Emotion.ANNOYED -> { path.moveTo(95f, 157f); path.lineTo(105f, 155f) }
-            Emotion.THINKING -> { path.moveTo(99f, 156f); path.quadTo(103f, 157.5f, 107f, 155f) }
-            Emotion.SLEEPY -> { c.drawOval(98.5f, 155f, 101.5f, 158f, f(mouthFill)); return }
-            else -> { path.moveTo(96f, 156f); path.quadTo(100f, 158f, 104f, 156f) }
         }
-        c.drawPath(path, m)
+        c.drawPath(path, s(mouthLine, 1.5f))
     }
+
+    // ---------- Волосы спереди ----------
 
     private fun drawBangs(c: Canvas, t: Float) {
         // хохолок-ахоге (под новогодней шапкой прячется)
         if (!festive) {
-        c.save()
-        c.rotate(sin(t * 2.5f) * 8f, 100f, 34f)
-        path.reset()
-        path.moveTo(98f, 36f)
-        path.cubicTo(92f, 14f, 112f, 6f, 118f, 16f)
-        path.cubicTo(110f, 12f, 104f, 20f, 103f, 36f)
-        path.close()
-        c.drawPath(path, f(hair))
-        c.drawPath(path, s(hairLine, 1.3f))
-        c.restore()
+            c.save()
+            c.rotate(sin(t * 2.5f) * 8f, 100f, 34f)
+            path.reset()
+            path.moveTo(98f, 36f)
+            path.cubicTo(92f, 12f, 114f, 4f, 120f, 15f)
+            path.cubicTo(111f, 11f, 105f, 19f, 103f, 36f)
+            path.close()
+            c.drawPath(path, g(shBangs))
+            c.drawPath(path, s(hairLine, 1.2f))
+            c.restore()
         }
 
         path.reset()
-        path.moveTo(50f, 112f)
-        path.cubicTo(38f, 30f, 162f, 30f, 150f, 112f)
-        path.lineTo(144f, 95f)
-        path.lineTo(138f, 110f)
-        path.lineTo(126f, 91f)
-        path.lineTo(115f, 108f)
-        path.lineTo(101f, 89f)
-        path.lineTo(89f, 107f)
-        path.lineTo(77f, 92f)
-        path.lineTo(65f, 109f)
-        path.lineTo(59f, 96f)
+        path.moveTo(48f, 114f)
+        path.cubicTo(36f, 28f, 164f, 28f, 152f, 114f)
+        path.lineTo(146f, 98f); path.lineTo(139f, 113f); path.lineTo(127f, 92f)
+        path.lineTo(117f, 110f); path.lineTo(103f, 90f); path.lineTo(91f, 109f)
+        path.lineTo(78f, 93f); path.lineTo(66f, 111f); path.lineTo(59f, 97f)
         path.close()
-        c.drawPath(path, f(hair))
-        c.drawPath(path, s(hairLine, 1.4f))
+        c.drawPath(path, g(shBangs))
+        c.drawPath(path, s(hairLine, 1.2f))
 
-        // пряди-штрихи
+        // пряди
         path2.reset()
-        path2.moveTo(100f, 42f); path2.quadTo(97f, 62f, 101f, 80f)
-        path2.moveTo(80f, 48f); path2.quadTo(74f, 66f, 77f, 84f)
-        path2.moveTo(122f, 48f); path2.quadTo(127f, 66f, 125f, 82f)
-        path2.moveTo(64f, 62f); path2.quadTo(60f, 78f, 61f, 89f)
-        path2.moveTo(138f, 62f); path2.quadTo(142f, 78f, 142f, 88f)
-        c.drawPath(path2, s(hairShade, 1.8f))
-        // блик «ангельское кольцо»
-        path2.reset()
-        path2.moveTo(68f, 58f); path2.quadTo(100f, 44f, 132f, 58f)
-        c.drawPath(path2, s(Color.WHITE, 3.5f))
+        path2.moveTo(100f, 38f); path2.quadTo(96f, 62f, 103f, 90f)
+        path2.moveTo(84f, 42f); path2.quadTo(76f, 68f, 78f, 93f)
+        path2.moveTo(118f, 42f); path2.quadTo(126f, 68f, 127f, 92f)
+        path2.moveTo(68f, 56f); path2.quadTo(62f, 80f, 66f, 111f)
+        path2.moveTo(134f, 56f); path2.quadTo(142f, 82f, 139f, 113f)
+        path2.moveTo(92f, 60f); path2.quadTo(88f, 90f, 91f, 109f)
+        path2.moveTo(110f, 60f); path2.quadTo(114f, 88f, 117f, 110f)
+        c.drawPath(path2, s(hairStrand, 1.3f))
+        // «ангельское кольцо» — блик
+        path2.reset(); path2.moveTo(62f, 62f); path2.quadTo(100f, 40f, 138f, 62f)
+        c.drawPath(path2, s(Color.WHITE, 5f, 240))
+        line.alpha = 255
+        path2.reset(); path2.moveTo(70f, 60f); path2.quadTo(100f, 46f, 130f, 60f)
+        c.drawPath(path2, s(Color.parseColor("#E7F0FF"), 1.5f))
     }
 
     private fun drawLocks(c: Canvas, sway: Float) {
         for (m in listOf(false, true)) {
             fun x(v: Float) = if (m) 200f - v else v
             path.reset()
-            path.moveTo(x(56f), 84f)
-            path.cubicTo(x(42f), 120f, x(40f + sway), 170f, x(48f + sway), 216f)
-            path.lineTo(x(56f + sway), 206f)
-            path.lineTo(x(61f + sway), 214f)
-            path.cubicTo(x(64f), 170f, x(60f), 128f, x(66f), 98f)
+            path.moveTo(x(55f), 82f)
+            path.cubicTo(x(41f), 122f, x(38f + sway), 172f, x(46f + sway), 220f)
+            path.lineTo(x(53f + sway), 208f)
+            path.lineTo(x(58f + sway), 218f)
+            path.lineTo(x(62f + sway), 206f)
+            path.cubicTo(x(64f), 168f, x(59f), 128f, x(66f), 98f)
             path.close()
-            c.drawPath(path, f(hair))
-            c.drawPath(path, s(hairLine, 1.3f))
-            c.drawLine(x(54f), 120f, x(51f + sway * 0.5f), 180f, s(hairShade, 1.5f))
+            c.drawPath(path, g(shLock))
+            c.drawPath(path, s(hairLine, 1.1f))
+            path2.reset()
+            path2.moveTo(x(54f), 104f); path2.quadTo(x(48f), 150f, x(52f + sway * 0.6f), 200f)
+            path2.moveTo(x(60f), 110f); path2.quadTo(x(57f), 150f, x(59f + sway * 0.6f), 190f)
+            c.drawPath(path2, s(Color.parseColor("#C3B9E0"), 1.1f))
+            path2.reset()
+            path2.moveTo(x(64f), 104f); path2.quadTo(x(70f), 140f, x(66f), 168f)
+            c.drawPath(path2, s(Color.parseColor("#F4F2FC"), 1.2f, 230))
+            line.alpha = 255
         }
     }
 
     private fun drawPin(c: Canvas, t: Float) {
         // заколка-снежинка — фишка Юки
         c.save()
-        c.rotate(t * 20f, 136f, 70f)
+        c.rotate(t * 20f, 136f, 71f)
         val p = s(pin, 2.2f)
-        c.drawLine(136f, 63f, 136f, 77f, p)
-        c.drawLine(130f, 66.5f, 142f, 73.5f, p)
-        c.drawLine(130f, 73.5f, 142f, 66.5f, p)
+        c.drawLine(136f, 64f, 136f, 78f, p)
+        c.drawLine(130f, 67.5f, 142f, 74.5f, p)
+        c.drawLine(130f, 74.5f, 142f, 67.5f, p)
         c.restore()
-        c.drawCircle(136f, 70f, 2.2f, f(Color.WHITE))
+        c.drawCircle(136f, 71f, 2.2f, f(Color.WHITE))
     }
 
     private fun drawEffects(c: Canvas, t: Float) {
